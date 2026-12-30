@@ -86,6 +86,11 @@ header{padding:calc(12px + env(safe-area-inset-top)) 16px 4px}
 .chips button[aria-pressed=true]{background:var(--ol);color:#fff}
 .chips button[aria-pressed=true] i{color:#fff}
 .field{display:block;width:100%;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:0 14px;font-size:16px;background:var(--card);color:var(--ink)}
+.qrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--soft)}
+.qrow:first-child{border-top:0;padding-top:0}
+.qrow strong{display:block;font-size:15px;font-weight:500;color:var(--ink)}
+.qrow small{display:block;font-size:13px;color:var(--mut);line-height:1.35}
+.seg.mini{flex:none;margin:0;width:112px}
 .two{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 </style>
 <section id="v-plan" hidden>
@@ -98,6 +103,7 @@ header{padding:calc(12px + env(safe-area-inset-top)) 16px 4px}
 </div>
 <div class="card"><p class="lbl">Escenario</p><div class="esc" id="escGrid"></div></div>
 <div class="card"><p class="lbl">Grupo y duración</p><div class="steps" id="steps"></div></div>
+<div class="card" id="casaCard" hidden><p class="lbl">¿La casa ya cuenta con esto?</p><div id="casaQs"></div></div>
 <div class="card" id="intlCard" hidden><p class="lbl">Variantes del viaje internacional</p><div class="chips" id="intlChips"></div></div>
 <div class="card"><p class="lbl">Características de la salida</p><div class="chips" id="carChips"></div></div>
 <div style="margin-top:16px"><button class="btn pri" data-a="tab" data-t="lista" style="width:100%"><i class="ti ti-list-check" aria-hidden="true"></i>Ver mi lista</button></div>
@@ -226,9 +232,20 @@ no:['Toldo o casa de campaña de techo','Luces auxiliares para el campamento','H
 cabana:{n:'Cabaña u hotel',i:'building-cottage',a1:'Registro (check-in) y acomodo',a2:'Piscina, río o paseo por la zona',
 d:['Confirmación de la reserva','Ropa y zapatos cómodos','Cargadores y extensión eléctrica','Juegos de mesa o baraja'],
 no:['Ropa de dormir','Chancletas para la habitación','Abrigo si la zona es fría','Bocina portátil',c=>`Toallas extra, si no las incluyen: ${c.p}`]},
+casaplaya:{n:'Casa en la playa',i:'home',casa:1,a1:'Llegada, abrir la casa y desempacar',a2:'Playa, piscina y descanso',
+d:['Llaves de la casa o código de acceso','Toalla de playa','Sandalias o zapatos de agua','Sombrilla o toldo',c=>`Hielera con hielo (${c.p>4?'grande':'mediana'})`,'Camiseta con protección UV',c=>`Sillas de playa: ${c.p}`,'Aloe vera para después del sol'],
+no:['Ropa de dormir','Chancletas para la casa','Lista del súper para la estadía','Espirales o repelente para la noche','Bocina portátil','Juegos de mesa o baraja']},
+casacampo:{n:'Casa en el campo',i:'trees',casa:1,a1:'Llegada, abrir la casa y desempacar',a2:'Paseo por la finca, el río o los senderos',
+d:['Llaves de la casa o código de acceso','Ropa cómoda y botas o tenis para el campo','Repelente extra','Gorra y manga larga para el sol','Linterna'],
+no:['Ropa de dormir','Abrigo por si refresca de noche','Lista del súper para la estadía','Carbón o leña, si hay fogón','Bocina portátil','Juegos de mesa o baraja']},
 intl:{n:'Internacional',i:'plane',a1:'Recorrido por la ciudad',a2:'Visita a sitios de interés',
 d:['Equipaje de mano con muda de ropa extra','Revisar peso y medidas permitidas por la aerolínea','Líquidos en envases de 100 ml o menos','Adaptador de enchufe del país de destino','Cargadores y batería externa en el equipaje de mano','Ropa según el clima del destino','Zapatos cómodos para caminar','Medicamentos personales en su caja original'],
 no:[c=>`Mudas completas de ropa: ${c.p*c.n}`,'Ropa de dormir','Artículos de higiene en tamaño de viaje','Candado para la maleta','Bolsa para ropa sucia']}
+};
+const CASA={
+equipo:{n:'Equipamiento básico',q:'Camas, sábanas, toallas y electrodomésticos',l:[c=>`Sábanas y almohadas para ${c.p}`,c=>`Toallas de baño: ${c.p}`,'Papel higiénico y papel toalla extra','Ventilador portátil','Extensión eléctrica']},
+cond:{n:'Condimentos',q:'Sal, aceite, azúcar, café y sazón',l:['Sal y pimienta','Aceite','Azúcar y café','Ajo, cebolla y sazón','Salsas y aderezos']},
+impl:{n:'Implementos de cocina y limpieza',q:'Ollas, platos, cubiertos y productos de limpieza',l:['Ollas y sartén','Cuchillo y tabla de picar','Platos, vasos y cubiertos','Jabón de fregar y esponja','Productos de limpieza','Fósforos o encendedor para la estufa']}
 };
 const BI=['Pasaportes vigentes (mínimo 6 meses después del regreso)','Boletos de avión o reservas de transporte','Seguro de viaje con cobertura médica','Tarjetas de crédito habilitadas para uso internacional','Efectivo en moneda del destino para los primeros gastos','Copia digital y en papel de todos los documentos','Plan de datos o eSIM para el destino','Dirección del hospedaje anotada sin conexión','Traje de baño','Impermeable o paraguas plegable','Abrigo ligero para el frío o el avión','Botiquín: analgésicos, antihistamínico, curitas y suero oral'];
 const BIN=['Contacto de emergencia y del consulado anotados','Formulario electrónico de entrada o salida, si el país lo pide'];
@@ -272,6 +289,7 @@ const s=intl?[{t:'Documentos y dinero',l:mk('bi',BI)}]:[{t:'Base del día',l:mk(
 if(c.n)s.push(intl?{t:'Antes de salir del país',l:mk('bin',BIN)}:{t:'Base de la noche',l:mk('bn',BN)});
 s.push({t:e.n+': día',l:mk(t.esc+'d',e.d)});
 if(c.n)s.push({t:e.n+': noche',l:mk(t.esc+'n',e.no)});
+if(e.casa)Object.entries(CASA).forEach(([k,x])=>{if((t.casa||{})[k]!=='si')s.push({t:'Llevar: '+x.n,l:mk('casa'+k,x.l)})});
 t.car.forEach(k=>CAR[k]&&(!CAR[k].x||intl)&&s.push({t:CAR[k].n,l:mk(k,CAR[k].l)}));
 if(t.mine.length)s.push({t:'Mis artículos',l:t.mine.map(m=>({id:m.id,txt:m.t,mine:1}))});
 return s;
@@ -279,7 +297,7 @@ return s;
 const stats=t=>{const all=sections(t).flatMap(s=>s.l);const n=all.filter(x=>t.chk[x.id]).length;return{n,tot:all.length,pct:all.length?Math.round(n/all.length*100):0}};
 
 const sug=t=>{
-const e=ESC[t.esc],cab=t.esc==='cabana',out=[];
+const e=ESC[t.esc],cab=t.esc==='cabana'||!!e.casa,out=[];
 if(t.esc==='intl'){
 const car=t.car.includes('carro');
 for(let i=0;i<t.d;i++){
@@ -299,9 +317,9 @@ r.push(['06:00','Revisar la lista y cargar el vehículo'],['06:30','Salida'],['0
 }else r.push(['07:00','Desayuno'],['08:30',e.a1]);
 r.push(['12:30','Almuerzo']);
 if(last){
-if(!first)r.push(['14:00',cab?'Salida del hospedaje (check-out)':'Recoger y dejar el lugar limpio'],['15:00','Regreso a casa'],['17:30','Llegada a casa']);
+if(!first)r.push(['14:00',e.casa?'Dejar la casa limpia y cerrarla':cab?'Salida del hospedaje (check-out)':'Recoger y dejar el lugar limpio'],['15:00','Regreso a casa'],['17:30','Llegada a casa']);
 else r.push(['14:00',e.a2],['16:00','Recoger y dejar el lugar limpio'],['16:30','Regreso a casa'],['19:00','Llegada a casa']);
-}else r.push(['14:00',e.a2],['17:30',cab?'Descanso en la cabaña':'Montar el campamento'],['19:00','Cena'],['20:30',cab?'Juegos de mesa':'Fogata y tertulia'],['22:00','Dormir']);
+}else r.push(['14:00',e.a2],['17:30',e.casa?'Descanso en la casa':cab?'Descanso en la cabaña':'Montar el campamento'],['19:00','Cena'],['20:30',cab?'Juegos de mesa':'Fogata y tertulia'],['22:00','Dormir']);
 out.push(r.map(([h,x])=>({h,t:x})));
 }
 return out;
@@ -332,6 +350,8 @@ $('#escGrid').innerHTML=Object.entries(ESC).map(([k,e])=>`<button data-a="esc" d
 $('#steps').innerHTML=[['p','Personas',t.p,t.p===1?'persona':'personas'],['d','Días',t.d,durTxt(t.d)]].map(([k,l,v,s])=>`<div class="step"><small>${l}</small><div class="row"><button data-a="st" data-k="${k}" data-v="-1" aria-label="Menos ${l.toLowerCase()}">−</button><span aria-live="polite">${v}</span><button data-a="st" data-k="${k}" data-v="1" aria-label="Más ${l.toLowerCase()}">+</button></div><small>${s}</small></div>`).join('');
 const intl=t.esc==='intl';
 $('#intlCard').hidden=!intl;
+$('#casaCard').hidden=!ESC[t.esc].casa;
+$('#casaQs').innerHTML=Object.entries(CASA).map(([k,x])=>{const v=(t.casa||{})[k]==='si';return`<div class="qrow"><div><strong>${x.n}</strong><small>${x.q}</small></div><div class="seg mini" role="group" aria-label="${x.n}"><button data-a="casa" data-k="${k}" data-v="si" aria-pressed="${v}">Sí</button><button data-a="casa" data-k="${k}" data-v="no" aria-pressed="${!v}">No</button></div></div>`}).join('');
 $('#intlChips').innerHTML=Object.entries(CAR).filter(([k,c])=>c.x).map(([k,c])=>`<button data-a="car" data-k="${k}" aria-pressed="${t.car.includes(k)}"><i class="ti ti-${c.i}" aria-hidden="true"></i><span>${c.n}</span></button>`).join('');
 $('#carChips').innerHTML=Object.entries(CAR).filter(([k,c])=>!c.x).map(([k,c])=>`<button data-a="car" data-k="${k}" aria-pressed="${t.car.includes(k)}"><i class="ti ti-${c.i}" aria-hidden="true"></i><span>${c.n}</span></button>`).join('');
 };
@@ -379,6 +399,7 @@ if(a==='tab'){S.tab=b.dataset.t;save();render();scrollTo({top:0});return}
 if(a==='esc'){t.esc=k;if(k!=='intl')t.d=Math.min(t.d,7);touch();return}
 if(a==='st'){const v=+b.dataset.v;if(k==='p')t.p=Math.min(30,Math.max(1,t.p+v));else t.d=Math.min(t.esc==='intl'?30:7,Math.max(1,t.d+v));touch();return}
 if(a==='car'){t.car=t.car.includes(k)?t.car.filter(x=>x!==k):[...t.car,k];touch();return}
+if(a==='casa'){t.casa=Object.assign({},t.casa,{[k]:b.dataset.v});touch();return}
 if(a==='filtro'){S.f=b.dataset.v;save();render();return}
 if(a==='chk'){if(t.chk[k])delete t.chk[k];else t.chk[k]=1;save();head();vLista();const n=document.querySelector(`[data-a="chk"][data-k="${CSS.escape(k)}"]`);n&&n.focus();return}
 if(a==='delmine'){t.mine=t.mine.filter(m=>m.id!==k);delete t.chk[k];touch();return}
