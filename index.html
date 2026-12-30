@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Viájate</title>
+<meta name="description" content="Lista de chequeo y cronograma para tus salidas.">
+<meta name="theme-color" content="#F2F0EC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Viájate">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+:root{--bg:#F2F0EC;--card:#FFFFFF;--ink:#111110;--dark:#3A3835;--txt:#4A4845;--mut:#888888;--line:#DDDBD6;--soft:#E8E6E1;--ol:#6B7A3C;--olm:#8A9A4A;--oll:#D6E4B8;--olt:#3B5A10}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg);color:var(--txt);font:16px/1.5 Inter,system-ui,sans-serif;color-scheme:light;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--ol);outline-offset:2px}
+h1,h2,h3{color:var(--ink);margin:0;font-weight:600;letter-spacing:-.01em}
+.app{max-width:520px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+main{flex:1;padding:0 16px 28px}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-top:12px}
+.lbl{font-size:13px;color:var(--mut);margin:0 0 10px;font-weight:500}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:14px;background:var(--soft);color:var(--ink);font-size:15px;font-weight:500}
+.btn.pri{background:var(--ol);color:#fff}
+i.ti{flex:none;display:inline-grid;place-items:center;line-height:1;width:1.15em;height:1.15em;overflow:hidden}
+input{max-width:100%}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;width:100%;line-height:44px}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
+.btn i{font-size:19px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+header{padding:calc(12px + env(safe-area-inset-top)) 16px 4px}
+.tx{flex:1}
+.hero{background:var(--ol);color:#fff;border-radius:24px;padding:20px;margin-top:0}
+.hero h1{color:#fff;font-size:30px;line-height:1.08}
+.hero p{margin:6px 0 0;color:#E8E6E1;font-size:14px}
+.bar{height:8px;border-radius:8px;background:var(--olt);margin-top:18px;overflow:hidden}
+.bar span{display:block;height:100%;background:var(--oll);border-radius:8px;transition:width .3s}
+.prog{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;font-size:14px;color:#E8E6E1}
+.prog strong{font-size:26px;color:#fff;font-weight:600}
+.sample{font-size:12px;color:var(--mut);margin:10px 4px 0}
+</style>
+<header>
+<div class="hero">
+<h1 id="hName"></h1>
+<p id="hSum"></p>
+<div class="bar"><span id="hBar" style="width:0"></span></div>
+<div class="prog" aria-live="polite" aria-atomic="true"><span><strong id="hNum">0</strong> de <span id="hTot">0</span> listos</span><span id="hPct">0 %</span></div>
+</div>
+<p class="sample" id="sample" hidden>Salida de ejemplo: cámbiale el nombre o crea una nueva en Salidas.</p>
+</header>
+
+<main>
+
+<style>
+.esc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.esc button{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;min-height:76px;padding:10px 6px;border-radius:14px;background:var(--bg);color:var(--txt);font-size:14px;font-weight:500;line-height:1.2;overflow:hidden}
+.esc button span{display:block;max-width:100%;overflow-wrap:normal;word-break:normal}
+.esc button i{font-size:22px;color:var(--ol)}
+.esc button[aria-pressed=true]{background:var(--ol);color:#fff}
+.esc button[aria-pressed=true] i{color:var(--oll)}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.step{background:var(--bg);border-radius:16px;padding:12px}
+.step .row{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.step .row span{font-size:28px;font-weight:600;color:var(--ink)}
+.step button{flex:none;width:44px;height:44px;border-radius:12px;background:var(--card);font-size:20px;color:var(--ol);font-weight:600}
+.step small{display:block;font-size:13px;color:var(--mut)}
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chips button{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border-radius:14px;background:var(--bg);font-size:14px;font-weight:500;line-height:1.25;text-align:left;color:var(--txt)}
+.chips button span{flex:1;overflow-wrap:normal}
+.chips button i{font-size:20px;color:var(--ol)}
+.chips button[aria-pressed=true]{background:var(--ol);color:#fff}
+.chips button[aria-pressed=true] i{color:#fff}
+.field{display:block;width:100%;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:0 14px;font-size:16px;background:var(--card);color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+</style>
+<section id="v-plan" hidden>
+<div class="card">
+<p class="lbl">Nombre y fecha</p>
+<div class="two">
+<input class="field" id="fNombre" data-f="nombre" aria-label="Nombre de la salida" autocomplete="off">
+<input class="field" id="fFecha" data-f="fecha" type="date" aria-label="Fecha de salida">
+</div>
+</div>
+<div class="card"><p class="lbl">Escenario</p><div class="esc" id="escGrid"></div></div>
+<div class="card"><p class="lbl">Grupo y duración</p><div class="steps" id="steps"></div></div>
+<div class="card" id="intlCard" hidden><p class="lbl">Variantes del viaje internacional</p><div class="chips" id="intlChips"></div></div>
+<div class="card"><p class="lbl">Características de la salida</p><div class="chips" id="carChips"></div></div>
+<div style="margin-top:16px"><button class="btn pri" data-a="tab" data-t="lista" style="width:100%"><i class="ti ti-list-check" aria-hidden="true"></i>Ver mi lista</button></div>
+</section>
+
+<style>
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;margin-top:12px}
+.seg button{flex:1;min-height:40px;border-radius:11px;font-size:14px;font-weight:500;color:var(--txt)}
+.seg button[aria-pressed=true]{background:var(--ol);color:#fff}
+.sec h3{font-size:15px;color:var(--ol);gap:8px;display:flex;justify-content:space-between;align-items:baseline}
+.sec h3 small{font-size:13px;color:var(--mut);font-weight:500}
+.it{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 0;border-top:1px solid var(--soft);text-align:left;font-size:15px;color:var(--txt)}
+.sec h3+.it{border-top:0;margin-top:6px}
+.bx{flex:none;overflow:hidden;width:24px;height:24px;border-radius:8px;border:1.5px solid var(--line);display:grid;place-items:center;color:#fff;font-size:16px}
+.it[aria-checked=true] .bx{background:var(--ol);border-color:var(--ol)}
+.it[aria-checked=true] .tx{flex:1;color:var(--mut);text-decoration:line-through}
+.itw{display:flex;align-items:center}
+.itw .it{flex:1}
+.del{flex:none;width:44px;height:44px;border-radius:12px;color:var(--mut);font-size:19px}
+.add{display:flex;gap:8px}
+.add .field{flex:1}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.acts .wa{background:var(--oll);color:var(--olt)}
+.msg{font-size:13px;color:var(--ol);min-height:20px;margin:8px 4px 0}
+.empty{font-size:14px;color:var(--mut);text-align:center;padding:12px 0}
+</style>
+<section id="v-lista" hidden>
+<div class="seg" role="group" aria-label="Filtro de la lista">
+<button data-a="filtro" data-v="todo" id="fTodo">Todo</button>
+<button data-a="filtro" data-v="pend" id="fPend">Pendientes</button>
+</div>
+<div id="secs"></div>
+<div class="card">
+<p class="lbl">Agregar artículo propio</p>
+<form class="add" id="addForm">
+<input class="field" id="addTxt" placeholder="Ej.: cámara GoPro" aria-label="Artículo nuevo" aria-describedby="addErr" autocomplete="off">
+<button class="btn pri" type="submit" aria-label="Agregar"><i class="ti ti-plus" aria-hidden="true"></i></button>
+</form>
+<p class="msg" id="addErr" aria-live="polite" style="color:#6B4D10"></p>
+</div>
+<div class="acts">
+<a class="btn wa" id="waLink" href="#" target="_blank" rel="noopener"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i>WhatsApp</a>
+<button class="btn" data-a="copiar"><i class="ti ti-copy" aria-hidden="true"></i>Copiar</button>
+<button class="btn" data-a="reiniciar" id="bReset" style="grid-column:1/-1"><i class="ti ti-refresh" aria-hidden="true"></i>Reiniciar lista</button>
+</div>
+<p class="msg" id="msgLista" aria-live="polite" aria-atomic="true"></p>
+</section>
+
+<style>
+.day h3{font-size:17px;color:var(--ol)}
+.day .dt{font-size:13px;color:var(--mut);margin:2px 0 8px}
+.ev{display:grid;grid-template-columns:70px minmax(0,1fr) 44px;gap:8px;align-items:center;padding:6px 0;position:relative}
+.ev::before{content:"";position:absolute;left:34px;top:-6px;bottom:-6px;width:2px;background:var(--oll);z-index:0}
+.ev:first-of-type::before{top:50%}.ev:last-of-type::before{bottom:50%}
+.ev input,.ev textarea{position:relative;z-index:1;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 10px;font-size:16px;background:var(--card);color:var(--ink)}
+.ev textarea{display:block;width:100%;resize:none;overflow:hidden;padding:10px;line-height:22px;font:inherit;font-size:16px}
+.ev{align-items:start}.ev .del{margin-top:0}
+.ev .hr{text-align:center;font-weight:500;padding:0 4px}
+.lnk{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:14px;font-weight:500;color:var(--ol)}
+</style>
+<section id="v-crono" hidden>
+<div class="card" style="display:flex;gap:12px;align-items:center;justify-content:space-between">
+<p class="just" style="margin:0;font-size:14px">Edita las horas y actividades de cada día.</p>
+<button class="btn" data-a="sugerir" id="bSug" style="flex:none"><i class="ti ti-wand" aria-hidden="true"></i>Sugerido</button>
+</div>
+<div id="days"></div>
+</section>
+
+<style>
+.trip{display:flex;align-items:center;gap:12px}
+.trip .ic{flex:none;width:48px;height:48px;border-radius:14px;background:var(--bg);display:grid;place-items:center;font-size:24px;color:var(--ol)}
+.trip.on .ic{background:var(--ol);color:#fff}
+.trip h3{font-size:16px}
+.trip p{margin:0;font-size:13px;color:var(--mut)}
+.trip .mini{height:4px;border-radius:4px;background:var(--soft);margin-top:8px;overflow:hidden}
+.trip .mini span{display:block;height:100%;background:var(--olm)}
+.tacts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--soft)}
+.tacts .btn{min-height:42px;font-size:14px;padding:0 6px;gap:6px;border-radius:12px;background:var(--bg);white-space:nowrap}
+.tacts .btn i{font-size:17px;color:var(--ol)}
+.tacts .btn.pri{background:var(--ol);color:#fff}
+.tacts .btn.pri i{color:#fff}
+.badge{display:inline-block;font-size:12px;font-weight:500;padding:2px 10px;border-radius:999px;background:var(--oll);color:var(--olt);margin-bottom:4px}
+</style>
+<section id="v-salidas" hidden>
+<button class="btn pri" data-a="nueva" style="width:100%;margin-top:12px"><i class="ti ti-plus" aria-hidden="true"></i>Nueva salida</button>
+<div id="trips"></div>
+</section>
+
+<p style="text-align:center;font-size:12px;color:var(--mut);margin:28px 0 0;letter-spacing:.06em">JIGS</p>
+</main>
+
+<style>
+nav{position:sticky;bottom:0;z-index:10;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr) minmax(0,1.4fr) minmax(0,1fr);gap:2px;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:56px;justify-content:center;font-size:11px;letter-spacing:-.01em;font-weight:500;color:var(--mut);border-radius:14px;overflow:hidden;white-space:nowrap;padding:0 2px}
+nav button span{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+nav button i{font-size:23px}
+nav button[aria-current=page]{color:var(--ol);background:var(--oll)}
+nav button[aria-current=page] i{color:var(--ol)}
+</style>
+<nav aria-label="Secciones">
+<button data-a="tab" data-t="plan"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i><span>Planear</span></button>
+<button data-a="tab" data-t="lista"><i class="ti ti-list-check" aria-hidden="true"></i><span>Lista</span></button>
+<button data-a="tab" data-t="crono"><i class="ti ti-calendar-time" aria-hidden="true"></i><span>Cronograma</span></button>
+<button data-a="tab" data-t="salidas"><i class="ti ti-map-2" aria-hidden="true"></i><span>Salidas</span></button>
+</nav>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const ESC={
+playa:{n:'Playa',i:'beach',a1:'Montar sombrilla y baño de mar',a2:'Playa, juegos y descanso',
+d:['Toalla de playa','Sandalias o zapatos de agua','Sombrilla o toldo',c=>`Hielera con hielo (${c.p>4?'grande':'mediana'})`,'Camiseta con protección UV',c=>`Sillas plegables: ${c.p}`,'Aloe vera para después del sol'],
+no:['Casa de campaña con estacas largas para arena','Mosquitero','Ropa ligera de manga larga','Sábana o saco de dormir ligero',c=>`Agua dulce para enjuagarse: ${c.p*2} litros`,'Lámpara de ambiente']},
+montana:{n:'Montaña',i:'mountain',a1:'Recorrido y miradores',a2:'Visita a ríos o fincas de la zona',
+d:['Capa térmica adicional','Zapatos cerrados con buen agarre','Gorro para el frío','Termo con bebida caliente','Ruta descargada sin conexión',c=>`Medias de repuesto: ${c.p} pares`],
+no:['Casa de campaña con forro para lluvia','Saco de dormir para frío (puede bajar de 5 °C)','Aislante o colchoneta inflable','Abrigo grueso, gorro y guantes','Estufa portátil, gas y olla pequeña','Ropa seca solo para dormir, en bolsa impermeable']},
+senderismo:{n:'Senderismo',i:'trekking',a1:'Inicio de la ruta',a2:'Descenso y regreso al punto de partida',
+d:['Botas de senderismo ya usadas','Mochila de 20 a 30 litros','Bastones de senderismo','Silbato','Ruta descargada sin conexión','Avisar a alguien la ruta y la hora de regreso',c=>`Agua extra para la ruta: ${c.p} litros`],
+no:['Mochila de 40 a 60 litros','Casa de campaña liviana','Saco de dormir y aislante','Filtro o pastillas para purificar agua','Estufa portátil y gas','Comida ligera o liofilizada']},
+offroad:{n:'Off-road',i:'car-4wd',a1:'Inicio del tramo off-road',a2:'Segundo tramo y fotos',
+d:['Revisión previa: aceite, refrigerante, frenos y neumáticos','Neumático de repuesto, gato y llave de ruedas','Compresor de aire y medidor de presión','Eslinga de remolque y grilletes','Pala plegable','Cables para pasar corriente','Guantes de trabajo','Herramientas y kit de pinchazos','Tanque lleno y combustible extra si la ruta es larga','Agua para el radiador: 5 litros','Ir con otro vehículo si es posible'],
+no:['Toldo o casa de campaña de techo','Luces auxiliares para el campamento','Hielera grande','Extintor','Sillas y mesa plegables','Inversor o batería portátil']},
+cabana:{n:'Cabaña u hotel',i:'building-cottage',a1:'Registro (check-in) y acomodo',a2:'Piscina, río o paseo por la zona',
+d:['Confirmación de la reserva','Ropa y zapatos cómodos','Cargadores y extensión eléctrica','Juegos de mesa o baraja'],
+no:['Ropa de dormir','Chancletas para la habitación','Abrigo si la zona es fría','Bocina portátil',c=>`Toallas extra, si no las incluyen: ${c.p}`]},
+intl:{n:'Internacional',i:'plane',a1:'Recorrido por la ciudad',a2:'Visita a sitios de interés',
+d:['Equipaje de mano con muda de ropa extra','Revisar peso y medidas permitidas por la aerolínea','Líquidos en envases de 100 ml o menos','Adaptador de enchufe del país de destino','Cargadores y batería externa en el equipaje de mano','Ropa según el clima del destino','Zapatos cómodos para caminar','Medicamentos personales en su caja original'],
+no:[c=>`Mudas completas de ropa: ${c.p*c.n}`,'Ropa de dormir','Artículos de higiene en tamaño de viaje','Candado para la maleta','Bolsa para ropa sucia']}
+};
+const BI=['Pasaportes vigentes (mínimo 6 meses después del regreso)','Boletos de avión o reservas de transporte','Seguro de viaje con cobertura médica','Tarjetas de crédito habilitadas para uso internacional','Efectivo en moneda del destino para los primeros gastos','Copia digital y en papel de todos los documentos','Plan de datos o eSIM para el destino','Dirección del hospedaje anotada sin conexión','Traje de baño','Impermeable o paraguas plegable','Abrigo ligero para el frío o el avión','Botiquín: analgésicos, antihistamínico, curitas y suero oral'];
+const BIN=['Contacto de emergencia y del consulado anotados','Formulario electrónico de entrada o salida, si el país lo pide'];
+const BD=[c=>`Agua: ${c.p*c.d*2} litros (2 por persona al día)`,c=>`Almuerzos: ${c.p*c.d}`,c=>`Snacks energéticos: ${c.p*c.d*2} porciones`,'Traje de baño','Impermeable o poncho','Abrigo ligero o suéter para el frío','Bolsa seca para ropa, celular y documentos','Protector solar, gorra y lentes de sol','Repelente de mosquitos','Botiquín: curitas, gasas, antiséptico, analgésicos, antihistamínico y suero oral','Celular cargado y batería externa','Efectivo para peajes, colmados y parqueos','Cédula y licencia','Bolsas para basura','Navaja o multiherramienta'];
+const BN=['Linterna frontal y baterías de repuesto',c=>`Mudas completas de ropa: ${c.p*c.n}`,'Higiene: cepillo, pasta, jabón biodegradable y toallitas húmedas',c=>`Papel higiénico: ${Math.ceil(c.p*c.d/2)} rollos`,'Medicamentos personales para todo el viaje',c=>`Comida: ${c.p*c.n} cenas y ${c.p*c.n} desayunos`,'Encendedor o fósforos en bolsa impermeable'];
+const CAR={
+ninos:{n:'Niños',i:'mood-kid',l:['Protector solar infantil','Ropa extra por niño','Pañales y toallitas, si aplica','Juegos para el camino','Chaleco salvavidas infantil','Merienda favorita de los niños']},
+mascotas:{n:'Mascotas',i:'dog',l:[c=>`Agua para la mascota: ${c.d} litros`,'Comida y platos de la mascota','Correa y arnés','Bolsas para desechos','Toalla para la mascota','Carnet de vacunas']},
+lluvia:{n:'Lluvia o frío extremo',i:'cloud-rain',l:['Lona extra para cubrir el área','Abrigo grueso o chaqueta impermeable','Zapatos y medias de repuesto','Guantes y gorro','Toalla de microfibra']},
+vehiculo:{n:'Dormir en vehículo',i:'car',l:['Colchoneta para el asiento o la cama del vehículo','Parasoles para las ventanas','Mosquitero para las ventanas','Ventilador USB']},
+mayores:{n:'Adultos mayores',i:'old',l:['Medicamentos y receta a mano','Silla plegable con espaldar','Bastón o apoyo para caminar','Contacto médico de emergencia']},
+sinsenal:{n:'Sin señal',i:'antenna-bars-off',l:['Mapas descargados sin conexión','Avisar la ruta y la hora de regreso','Radio o walkie-talkie','Batería externa extra','Mensajero satelital (opcional)']},
+acuaticas:{n:'Actividades acuáticas',i:'swimming',l:['Chalecos salvavidas',c=>`Careta y snorkel: ${c.p}`,'Funda impermeable para el celular','Toalla extra']},
+parrilla:{n:'Parrilla o fogata',i:'flame',l:['Carbón o leña','Yesca y encendedor','Parrilla portátil y pinzas','Cubeta con agua para apagar','Carne o alimentos marinados en hielera','Platos, vasos y cubiertos']},
+visa:{n:'Visa',i:'id',x:1,l:['Verificar si el destino pide visa según tu pasaporte','Cita consular y formulario completados','Fotos tipo pasaporte','Carta de trabajo y estados de cuenta, si los piden','Visa aprobada y revisada (fechas y nombre)']},
+permisos:{n:'Permisos',i:'file-certificate',x:1,l:['Permiso de salida de menores, si viajan niños sin ambos padres','Licencia de conducir internacional, si vas a manejar','Certificado de vacunas, si el destino lo exige','Permiso para viajar con mascota, si aplica']},
+hotel:{n:'Hoteles',i:'bed',x:1,l:[c=>`Reserva confirmada: ${c.n} ${c.n===1?'noche':'noches'}, ${Math.ceil(c.p/2)} ${Math.ceil(c.p/2)===1?'habitación':'habitaciones'}`,'Hora de entrada y de salida del hotel','Política de cancelación revisada','Confirmar si incluye desayuno','Ruta del aeropuerto al hotel']},
+carro:{n:'Renta de carro',i:'car-suv',x:1,l:['Reserva del carro confirmada','Licencia vigente y tarjeta de crédito a nombre del conductor','Seguro del carro revisado (cobertura y deducible)','Fotos del carro al recibirlo y al devolverlo','Política de combustible y peajes','Mapas del destino descargados sin conexión']},
+transporte:{n:'Transportes',i:'bus',x:1,l:['Traslado aeropuerto-hotel reservado','App de transporte del país instalada','Tarjeta o pase de transporte público','Horarios de trenes, buses o ferris','Reservas de excursiones']},
+restaurantes:{n:'Restaurantes',i:'tools-kitchen-2',x:1,l:[c=>`Presupuesto para ${c.p*c.d*2} comidas en restaurantes`,'Reservas en restaurantes para fechas especiales','Costumbre de propina del país revisada','Lista de restaurantes cerca del hotel','Restricciones de alimentación del grupo anotadas']}
+};
+
+const K='viajate-v1';
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const uid=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const nuevo=o=>Object.assign({id:uid(),nombre:'Nueva salida',fecha:today(),esc:'playa',p:2,d:1,car:[],chk:{},mine:[],crono:null,ced:0},o);
+let S=null;
+try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const seed=()=>{const t=nuevo({nombre:'Playa Bayahíbe',p:4,d:2,car:['lluvia','acuaticas'],ej:1});return{cur:t.id,tab:'lista',f:'todo',trips:{[t.id]:t}}};
+const T=()=>{if(!S.trips[S.cur]){const k=Object.keys(S.trips);if(!k.length){const t=nuevo({});S.trips[t.id]=t;k.push(t.id)}S.cur=k[0]}return S.trips[S.cur]};
+const ctx=t=>({p:t.p,d:t.d,n:t.d-1});
+const durTxt=d=>d===1?'Solo día':d+' días, '+(d-1)+(d===2?' noche':' noches');
+const dl=(t,i)=>{const[y,m,dd]=(t.fecha||'').split('-').map(Number);if(!y)return'';return new Date(y,m-1,dd+i).toLocaleDateString('es-DO',{weekday:'long',day:'numeric',month:'long'})};
+
+const sections=t=>{
+const c=ctx(t),e=ESC[t.esc],mk=(k,a)=>a.map((x,i)=>({id:k+i,txt:typeof x==='function'?x(c):x}));
+const intl=t.esc==='intl';
+const s=intl?[{t:'Documentos y dinero',l:mk('bi',BI)}]:[{t:'Base del día',l:mk('bd',BD)}];
+if(c.n)s.push(intl?{t:'Antes de salir del país',l:mk('bin',BIN)}:{t:'Base de la noche',l:mk('bn',BN)});
+s.push({t:e.n+': día',l:mk(t.esc+'d',e.d)});
+if(c.n)s.push({t:e.n+': noche',l:mk(t.esc+'n',e.no)});
+t.car.forEach(k=>CAR[k]&&(!CAR[k].x||intl)&&s.push({t:CAR[k].n,l:mk(k,CAR[k].l)}));
+if(t.mine.length)s.push({t:'Mis artículos',l:t.mine.map(m=>({id:m.id,txt:m.t,mine:1}))});
+return s;
+};
+const stats=t=>{const all=sections(t).flatMap(s=>s.l);const n=all.filter(x=>t.chk[x.id]).length;return{n,tot:all.length,pct:all.length?Math.round(n/all.length*100):0}};
+
+const sug=t=>{
+const e=ESC[t.esc],cab=t.esc==='cabana',out=[];
+if(t.esc==='intl'){
+const car=t.car.includes('carro');
+for(let i=0;i<t.d;i++){
+const first=i===0,last=i===t.d-1&&t.d>1;let r;
+if(first)r=[['04:00','Salida hacia el aeropuerto'],['05:00','Registro en la aerolínea (3 horas antes)'],['08:00','Vuelo de ida'],['12:00','Migración y aduana'],['13:00',car?'Retirar el carro rentado':'Traslado al hotel'],['15:00','Entrada al hotel (check-in)'],['19:30','Cena en restaurante']];
+else if(last)r=[['07:30','Desayuno'],['10:00','Salida del hotel (check-out)'],['11:00',car?'Devolver el carro rentado':'Traslado al aeropuerto'],['12:00','Registro en la aerolínea'],['15:00','Vuelo de regreso'],['19:00','Llegada a casa']];
+else r=[['07:30','Desayuno'],['09:00',e.a1],['13:00','Almuerzo en restaurante'],['15:00',e.a2],['19:30','Cena en restaurante']];
+out.push(r.map(([h,x])=>({h,t:x})));
+}
+return out;
+}
+for(let i=0;i<t.d;i++){
+const first=i===0,last=i===t.d-1,r=[];
+if(first){
+if(t.esc==='offroad')r.push(['05:45','Revisión del vehículo: aceite, agua y neumáticos']);
+r.push(['06:00','Revisar la lista y cargar el vehículo'],['06:30','Salida'],['08:30','Llegada al destino'],['09:00',e.a1]);
+}else r.push(['07:00','Desayuno'],['08:30',e.a1]);
+r.push(['12:30','Almuerzo']);
+if(last){
+if(!first)r.push(['14:00',cab?'Salida del hospedaje (check-out)':'Recoger y dejar el lugar limpio'],['15:00','Regreso a casa'],['17:30','Llegada a casa']);
+else r.push(['14:00',e.a2],['16:00','Recoger y dejar el lugar limpio'],['16:30','Regreso a casa'],['19:00','Llegada a casa']);
+}else r.push(['14:00',e.a2],['17:30',cab?'Descanso en la cabaña':'Montar el campamento'],['19:00','Cena'],['20:30',cab?'Juegos de mesa':'Fogata y tertulia'],['22:00','Dormir']);
+out.push(r.map(([h,x])=>({h,t:x})));
+}
+return out;
+};
+const cronoOk=t=>{if(!t.crono||t.crono.length!==t.d||(!t.ced&&t.cesc!==t.esc)){t.crono=sug(t);t.cesc=t.esc;t.ced=0}};
+
+const shareTxt=t=>{
+const p=sections(t).flatMap(s=>s.l).filter(x=>!t.chk[x.id]);
+let s=`*${t.nombre}*\n${ESC[t.esc].n} · ${t.p} ${t.p===1?'persona':'personas'} · ${durTxt(t.d)}\n`;
+s+=p.length?`\nPendiente (${p.length}):\n`+p.map(x=>'- '+x.txt).join('\n'):'\nLista completa.';
+cronoOk(t);
+s+='\n\nCronograma:'+t.crono.map((d,i)=>`\nDía ${i+1}${dl(t,i)?' ('+dl(t,i)+')':''}\n`+d.map(e=>(e.h||'--:--')+' '+e.t).join('\n')).join('\n');
+return s;
+};
+
+const head=()=>{
+const t=T(),st=stats(t);
+$('#hName').textContent=t.nombre;
+$('#hSum').textContent=`${ESC[t.esc].n} · ${t.p} ${t.p===1?'persona':'personas'} · ${durTxt(t.d)}`;
+$('#hBar').style.width=st.pct+'%';$('#hNum').textContent=st.n;$('#hTot').textContent=st.tot;$('#hPct').textContent=st.pct+' %';
+$('#sample').hidden=!t.ej;
+};
+
+const vPlan=()=>{
+const t=T();
+$('#fNombre').value=t.nombre;$('#fFecha').value=t.fecha;
+$('#escGrid').innerHTML=Object.entries(ESC).map(([k,e])=>`<button data-a="esc" data-k="${k}" aria-pressed="${t.esc===k}"><i class="ti ti-${e.i}" aria-hidden="true"></i><span>${e.n}</span></button>`).join('');
+$('#steps').innerHTML=[['p','Personas',t.p,t.p===1?'persona':'personas'],['d','Días',t.d,durTxt(t.d)]].map(([k,l,v,s])=>`<div class="step"><small>${l}</small><div class="row"><button data-a="st" data-k="${k}" data-v="-1" aria-label="Menos ${l.toLowerCase()}">−</button><span aria-live="polite">${v}</span><button data-a="st" data-k="${k}" data-v="1" aria-label="Más ${l.toLowerCase()}">+</button></div><small>${s}</small></div>`).join('');
+const intl=t.esc==='intl';
+$('#intlCard').hidden=!intl;
+$('#intlChips').innerHTML=Object.entries(CAR).filter(([k,c])=>c.x).map(([k,c])=>`<button data-a="car" data-k="${k}" aria-pressed="${t.car.includes(k)}"><i class="ti ti-${c.i}" aria-hidden="true"></i><span>${c.n}</span></button>`).join('');
+$('#carChips').innerHTML=Object.entries(CAR).filter(([k,c])=>!c.x).map(([k,c])=>`<button data-a="car" data-k="${k}" aria-pressed="${t.car.includes(k)}"><i class="ti ti-${c.i}" aria-hidden="true"></i><span>${c.n}</span></button>`).join('');
+};
+
+const vLista=()=>{
+const t=T(),pend=S.f==='pend';
+$('#fTodo').setAttribute('aria-pressed',!pend);$('#fPend').setAttribute('aria-pressed',pend);
+const h=sections(t).map(s=>{
+const l=pend?s.l.filter(x=>!t.chk[x.id]):s.l;
+if(!l.length)return'';
+const done=s.l.filter(x=>t.chk[x.id]).length;
+return`<div class="card sec"><h3>${esc(s.t)}<small>${done}/${s.l.length}</small></h3>${l.map(x=>{const b=`<button class="it" role="checkbox" aria-checked="${!!t.chk[x.id]}" data-a="chk" data-k="${esc(x.id)}"><span class="bx"><i class="ti ti-check" aria-hidden="true"></i></span><span class="tx">${esc(x.txt)}</span></button>`;return x.mine?`<div class="itw">${b}<button class="del" data-a="delmine" data-k="${esc(x.id)}" aria-label="Quitar ${esc(x.txt)}"><i class="ti ti-trash" aria-hidden="true"></i></button></div>`:b}).join('')}</div>`;
+}).join('');
+$('#secs').innerHTML=h||'<div class="card empty">Todo listo. No queda nada pendiente.</div>';
+$('#waLink').href='https://wa.me/?text='+encodeURIComponent(shareTxt(t));
+};
+
+const fit=e=>{e.style.height='auto';e.style.height=e.scrollHeight+2+'px'};
+const vCrono=()=>{
+const t=T();cronoOk(t);save();
+$('#days').innerHTML=t.crono.map((d,i)=>`<div class="card day"><h3>Día ${i+1}</h3><p class="dt">${esc(dl(t,i))}</p>${d.map((e,j)=>`<div class="ev"><input class="hr" inputmode="numeric" maxlength="5" placeholder="hh:mm" value="${esc(e.h)}" data-c="h" data-i="${i}" data-j="${j}" aria-label="Hora, día ${i+1}"><textarea rows="1" data-c="t" data-i="${i}" data-j="${j}" aria-label="Actividad, día ${i+1}">${esc(e.t)}</textarea><button class="del" data-a="delev" data-i="${i}" data-j="${j}" aria-label="Quitar actividad"><i class="ti ti-x" aria-hidden="true"></i></button></div>`).join('')}<button class="lnk" data-a="addev" data-i="${i}"><i class="ti ti-plus" aria-hidden="true"></i>Agregar actividad</button></div>`).join('');
+document.querySelectorAll('.ev textarea').forEach(fit);
+};
+
+const vSalidas=()=>{
+const ts=Object.values(S.trips).sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''));
+$('#trips').innerHTML=ts.map(t=>{const st=stats(t),on=t.id===S.cur;return`<div class="card"><div class="trip${on?' on':''}"><div class="ic"><i class="ti ti-${ESC[t.esc].i}" aria-hidden="true"></i></div><div style="flex:1">${on?'<span class="badge">Abierta</span>':''}<h3>${esc(t.nombre)}</h3><p>${esc(dl(t,0))} · ${ESC[t.esc].n} · ${t.p} ${t.p===1?'persona':'personas'}</p><div class="mini"><span style="width:${st.pct}%"></span></div></div></div><div class="tacts">${on?'':`<button class="btn pri" data-a="abrir" data-k="${t.id}"><i class="ti ti-folder-open" aria-hidden="true"></i>Abrir</button>`}<button class="btn" data-a="dup" data-k="${t.id}"><i class="ti ti-copy" aria-hidden="true"></i>Duplicar</button><button class="btn" data-a="borrar" data-k="${t.id}"><i class="ti ti-trash" aria-hidden="true"></i>Eliminar</button></div></div>`}).join('');
+};
+
+const V={plan:vPlan,lista:vLista,crono:vCrono,salidas:vSalidas};
+const render=()=>{
+head();
+for(const k in V)$('#v-'+k).hidden=k!==S.tab;
+document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.t===S.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+V[S.tab]();
+};
+const touch=()=>{const t=T();delete t.ej;save();render()};
+let armed=null;
+const twoTap=(b,key,label)=>{if(armed===key){armed=null;return true}armed=key;b.lastChild.textContent=label;setTimeout(()=>{if(armed===key){armed=null;render()}},3000);return false};
+
+document.addEventListener('click',ev=>{
+const b=ev.target.closest('[data-a]');if(!b)return;
+const t=T(),a=b.dataset.a,k=b.dataset.k;
+if(a==='tab'){S.tab=b.dataset.t;save();render();scrollTo({top:0});return}
+if(a==='esc'){t.esc=k;if(k!=='intl')t.d=Math.min(t.d,7);touch();return}
+if(a==='st'){const v=+b.dataset.v;if(k==='p')t.p=Math.min(30,Math.max(1,t.p+v));else t.d=Math.min(t.esc==='intl'?30:7,Math.max(1,t.d+v));touch();return}
+if(a==='car'){t.car=t.car.includes(k)?t.car.filter(x=>x!==k):[...t.car,k];touch();return}
+if(a==='filtro'){S.f=b.dataset.v;save();render();return}
+if(a==='chk'){if(t.chk[k])delete t.chk[k];else t.chk[k]=1;save();head();vLista();const n=document.querySelector(`[data-a="chk"][data-k="${CSS.escape(k)}"]`);n&&n.focus();return}
+if(a==='delmine'){t.mine=t.mine.filter(m=>m.id!==k);delete t.chk[k];touch();return}
+if(a==='reiniciar'){if(!twoTap(b,'reset','Toca otra vez para reiniciar'))return;t.chk={};touch();$('#msgLista').textContent='Lista reiniciada.';return}
+if(a==='copiar'){const s=shareTxt(t);try{navigator.clipboard.writeText(s).then(()=>$('#msgLista').textContent='Lista copiada. Pégala donde quieras.',()=>$('#msgLista').textContent='No se pudo copiar en este navegador.')}catch(e){$('#msgLista').textContent='No se pudo copiar en este navegador.'}return}
+if(a==='sugerir'){if(t.ced&&!twoTap(b,'sug','Toca otra vez'))return;t.crono=sug(t);t.cesc=t.esc;t.ced=0;touch();return}
+if(a==='addev'){const d=t.crono[+b.dataset.i];d.push({h:'',t:''});t.ced=1;save();vCrono();const ins=document.querySelectorAll(`[data-c="t"][data-i="${b.dataset.i}"]`);ins[ins.length-1].focus();return}
+if(a==='delev'){t.crono[+b.dataset.i].splice(+b.dataset.j,1);t.ced=1;save();vCrono();return}
+if(a==='nueva'){const n=nuevo({});S.trips[n.id]=n;S.cur=n.id;S.tab='plan';save();render();scrollTo({top:0});return}
+if(a==='abrir'){S.cur=k;S.tab='lista';save();render();scrollTo({top:0});return}
+if(a==='dup'){const o=JSON.parse(JSON.stringify(S.trips[k]));o.id=uid();o.nombre+=' (copia)';o.chk={};delete o.ej;S.trips[o.id]=o;save();render();return}
+if(a==='borrar'){if(!twoTap(b,'del'+k,'¿Seguro?'))return;delete S.trips[k];T();save();render();return}
+});
+
+document.addEventListener('input',ev=>{
+const e=ev.target,t=T();
+if(e.dataset.f){t[e.dataset.f]=e.value||(e.dataset.f==='nombre'?'':today());if(e.dataset.f==='nombre'&&!e.value)t.nombre='Sin nombre';delete t.ej;save();head();return}
+if(e.tagName==='TEXTAREA')fit(e);
+if(e.dataset.c){const it=t.crono[+e.dataset.i][+e.dataset.j];it[e.dataset.c]=e.value;t.ced=1;save();if(e.dataset.c==='h'){}}
+});
+document.addEventListener('change',ev=>{const e=ev.target;if(e.dataset.c==='h'){const t=T(),d=t.crono[+e.dataset.i];const it=d[+e.dataset.j],m=(e.value||'').replace(/[^0-9]/g,'');if(m){const hh=m.length<=2?m:m.slice(0,m.length-2),mm=m.length<=2?'00':m.slice(-2);it.h=pad(Math.min(23,+hh))+':'+pad(Math.min(59,+mm))}else it.h='';d.sort((a,b)=>(a.h||'99').localeCompare(b.h||'99'));save();vCrono()}});
+
+$('#addForm').addEventListener('submit',ev=>{
+ev.preventDefault();const i=$('#addTxt'),v=i.value.trim();
+if(!v){$('#addErr').textContent='Escribe el artículo primero.';i.focus();return}
+const t=T();t.mine.push({id:'u'+uid(),t:v});i.value='';$('#addErr').textContent='';touch();i.focus();
+});
+$('#addTxt').addEventListener('input',()=>$('#addErr').textContent='');
+
+const boot=()=>{if(!S||!S.trips)S=seed();S.tab=S.tab||'lista';S.f=S.f||'todo';render()};
+boot();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
