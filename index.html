@@ -103,7 +103,7 @@ header{padding:calc(12px + env(safe-area-inset-top)) 16px 4px}
 </div>
 <div class="card"><p class="lbl">Escenario</p><div class="esc" id="escGrid"></div></div>
 <div class="card"><p class="lbl">Grupo y duración</p><div class="steps" id="steps"></div></div>
-<div class="card" id="casaCard" hidden><p class="lbl">¿La casa ya cuenta con esto?</p><div id="casaQs"></div></div>
+<div class="card" id="casaCard" hidden><p class="lbl" id="casaLbl">¿La casa ya cuenta con esto?</p><div id="casaQs"></div></div>
 <div class="card" id="intlCard" hidden><p class="lbl">Variantes del viaje internacional</p><div class="chips" id="intlChips"></div></div>
 <div class="card"><p class="lbl">Características de la salida</p><div class="chips" id="carChips"></div></div>
 <div style="margin-top:16px"><button class="btn pri" data-a="tab" data-t="lista" style="width:100%"><i class="ti ti-list-check" aria-hidden="true"></i>Ver mi lista</button></div>
@@ -249,7 +249,7 @@ impl:{n:'Implementos de cocina y limpieza',q:'Ollas, platos, cubiertos y product
 };
 const BI=['Pasaportes vigentes (mínimo 6 meses después del regreso)','Boletos de avión o reservas de transporte','Seguro de viaje con cobertura médica','Tarjetas de crédito habilitadas para uso internacional','Efectivo en moneda del destino para los primeros gastos','Copia digital y en papel de todos los documentos','Plan de datos o eSIM para el destino','Dirección del hospedaje anotada sin conexión','Traje de baño','Impermeable o paraguas plegable','Abrigo ligero para el frío o el avión','Botiquín: analgésicos, antihistamínico, curitas y suero oral'];
 const BIN=['Contacto de emergencia y del consulado anotados','Formulario electrónico de entrada o salida, si el país lo pide'];
-const BD=[c=>`Agua: ${c.p*c.d*2} litros (2 por persona al día)`,c=>`Almuerzos: ${c.p*c.d}`,c=>`Snacks energéticos: ${c.p*c.d*2} porciones`,'Traje de baño','Impermeable o poncho','Abrigo ligero o suéter para el frío','Bolsa seca para ropa, celular y documentos','Protector solar, gorra y lentes de sol','Repelente de mosquitos','Botiquín: curitas, gasas, antiséptico, analgésicos, antihistamínico y suero oral','Celular cargado y batería externa','Efectivo para peajes, colmados y parqueos','Cédula y licencia','Bolsas para basura','Navaja o multiherramienta'];
+const BD=[c=>c.ap?'Botellas reutilizables para rellenar (hay agua potable)':`Agua: ${c.p*c.d*2} litros (2 por persona al día)`,c=>`Almuerzos: ${c.p*c.d}`,c=>`Snacks energéticos: ${c.p*c.d*2} porciones`,'Traje de baño','Impermeable o poncho','Abrigo ligero o suéter para el frío','Bolsa seca para ropa, celular y documentos','Protector solar, gorra y lentes de sol','Repelente de mosquitos','Botiquín: curitas, gasas, antiséptico, analgésicos, antihistamínico y suero oral','Celular cargado y batería externa','Efectivo para peajes, colmados y parqueos','Cédula y licencia','Bolsas para basura','Navaja o multiherramienta'];
 const BN=['Linterna frontal y baterías de repuesto',c=>`Mudas completas de ropa: ${c.p*c.n}`,'Higiene: cepillo, pasta, jabón biodegradable y toallitas húmedas',c=>`Papel higiénico: ${Math.ceil(c.p*c.d/2)} rollos`,'Medicamentos personales para todo el viaje',c=>`Comida: ${c.p*c.n} cenas y ${c.p*c.n} desayunos`,'Encendedor o fósforos en bolsa impermeable'];
 const CAR={
 ninos:{n:'Niños',i:'mood-kid',l:['Protector solar infantil','Ropa extra por niño','Pañales y toallitas, si aplica','Juegos para el camino','Chaleco salvavidas infantil','Merienda favorita de los niños']},
@@ -278,7 +278,9 @@ try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const seed=()=>{const t=nuevo({nombre:'Playa Bayahíbe',p:4,d:2,car:['lluvia','acuaticas'],ej:1});return{cur:t.id,tab:'lista',f:'todo',trips:{[t.id]:t}}};
 const T=()=>{if(!S.trips[S.cur]){const k=Object.keys(S.trips);if(!k.length){const t=nuevo({});S.trips[t.id]=t;k.push(t.id)}S.cur=k[0]}return S.trips[S.cur]};
-const ctx=t=>({p:t.p,d:t.d,n:t.d-1});
+const WQ=['casaplaya','casacampo','cabana','intl'];
+const aguaQ=t=>({n:'Agua potable',q:t.esc==='intl'?'Se puede tomar el agua del grifo en el destino':'Hay agua apta para beber en el lugar',l:t.esc==='intl'?[c=>`Agua embotellada: ${c.p*c.d*2} litros (comprar en el destino)`,'Evitar el hielo y las frutas lavadas con agua del grifo','Cepillarse los dientes con agua embotellada']:[c=>`Agua extra para cocinar: ${c.p*c.d} litros`,'Botellón o galones de agua','Filtro o pastillas para purificar agua']});
+const ctx=t=>({p:t.p,d:t.d,n:t.d-1,ap:WQ.includes(t.esc)&&(t.casa||{}).agua==='si'});
 const durTxt=d=>d===1?'Solo día':d+' días, '+(d-1)+(d===2?' noche':' noches');
 const dl=(t,i)=>{const[y,m,dd]=(t.fecha||'').split('-').map(Number);if(!y)return'';return new Date(y,m-1,dd+i).toLocaleDateString('es-DO',{weekday:'long',day:'numeric',month:'long'})};
 
@@ -289,6 +291,7 @@ const s=intl?[{t:'Documentos y dinero',l:mk('bi',BI)}]:[{t:'Base del día',l:mk(
 if(c.n)s.push(intl?{t:'Antes de salir del país',l:mk('bin',BIN)}:{t:'Base de la noche',l:mk('bn',BN)});
 s.push({t:e.n+': día',l:mk(t.esc+'d',e.d)});
 if(c.n)s.push({t:e.n+': noche',l:mk(t.esc+'n',e.no)});
+if(WQ.includes(t.esc)&&(t.casa||{}).agua!=='si')s.push({t:'Agua potable',l:mk('agua'+(intl?'i':''),aguaQ(t).l)});
 if(e.casa)Object.entries(CASA).forEach(([k,x])=>{if((t.casa||{})[k]!=='si')s.push({t:'Llevar: '+x.n,l:mk('casa'+k,x.l)})});
 t.car.forEach(k=>CAR[k]&&(!CAR[k].x||intl)&&s.push({t:CAR[k].n,l:mk(k,CAR[k].l)}));
 if(t.mine.length)s.push({t:'Mis artículos',l:t.mine.map(m=>({id:m.id,txt:m.t,mine:1}))});
@@ -350,8 +353,9 @@ $('#escGrid').innerHTML=Object.entries(ESC).map(([k,e])=>`<button data-a="esc" d
 $('#steps').innerHTML=[['p','Personas',t.p,t.p===1?'persona':'personas'],['d','Días',t.d,durTxt(t.d)]].map(([k,l,v,s])=>`<div class="step"><small>${l}</small><div class="row"><button data-a="st" data-k="${k}" data-v="-1" aria-label="Menos ${l.toLowerCase()}">−</button><span aria-live="polite">${v}</span><button data-a="st" data-k="${k}" data-v="1" aria-label="Más ${l.toLowerCase()}">+</button></div><small>${s}</small></div>`).join('');
 const intl=t.esc==='intl';
 $('#intlCard').hidden=!intl;
-$('#casaCard').hidden=!ESC[t.esc].casa;
-$('#casaQs').innerHTML=Object.entries(CASA).map(([k,x])=>{const v=(t.casa||{})[k]==='si';return`<div class="qrow"><div><strong>${x.n}</strong><small>${x.q}</small></div><div class="seg mini" role="group" aria-label="${x.n}"><button data-a="casa" data-k="${k}" data-v="si" aria-pressed="${v}">Sí</button><button data-a="casa" data-k="${k}" data-v="no" aria-pressed="${!v}">No</button></div></div>`}).join('');
+$('#casaCard').hidden=!WQ.includes(t.esc);
+$('#casaLbl').textContent=ESC[t.esc].casa?'¿La casa ya cuenta con esto?':'Antes de salir';
+$('#casaQs').innerHTML=[...(ESC[t.esc].casa?Object.entries(CASA):[]),['agua',aguaQ(t)]].map(([k,x])=>{const v=(t.casa||{})[k]==='si';return`<div class="qrow"><div><strong>${x.n}</strong><small>${x.q}</small></div><div class="seg mini" role="group" aria-label="${x.n}"><button data-a="casa" data-k="${k}" data-v="si" aria-pressed="${v}">Sí</button><button data-a="casa" data-k="${k}" data-v="no" aria-pressed="${!v}">No</button></div></div>`}).join('');
 $('#intlChips').innerHTML=Object.entries(CAR).filter(([k,c])=>c.x).map(([k,c])=>`<button data-a="car" data-k="${k}" aria-pressed="${t.car.includes(k)}"><i class="ti ti-${c.i}" aria-hidden="true"></i><span>${c.n}</span></button>`).join('');
 $('#carChips').innerHTML=Object.entries(CAR).filter(([k,c])=>!c.x).map(([k,c])=>`<button data-a="car" data-k="${k}" aria-pressed="${t.car.includes(k)}"><i class="ti ti-${c.i}" aria-hidden="true"></i><span>${c.n}</span></button>`).join('');
 };
